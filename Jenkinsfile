@@ -38,7 +38,7 @@ pipeline {
                     mkdir -p reports
                     set +e
                     .venv/bin/pytest --json-report \
-                    --json-report-file=reports/pytest-report.json
+                        --json-report-file=reports/pytest-report.json
                     TEST_EXIT=$?
                     set -e
                     echo "$TEST_EXIT" > test_exit_code.txt
@@ -65,12 +65,17 @@ pipeline {
             steps {
                 sh '''
                     .venv/bin/python -c "
+import json
 import requests
-with open('reports/testreport.json', 'rb') as f:
-    response = requests.post(
-        'http://host.docker.internal:5001/report',
-        files={'file': f}
-    )
+
+with open('reports/testreport.json', 'r') as f:
+    report = json.load(f)
+
+response = requests.post(
+    'http://host.docker.internal:5001/report',
+    json=report
+)
+
 print(response.status_code)
 print(response.text)
 response.raise_for_status()
@@ -85,6 +90,7 @@ response.raise_for_status()
             script {
                 if (fileExists('test_exit_code.txt')) {
                     def testExit = readFile('test_exit_code.txt').trim()
+
                     if (testExit != '0') {
                         currentBuild.result = 'FAILURE'
                     }
