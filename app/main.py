@@ -54,9 +54,6 @@ def submit():
     required_fields = ["name", "registration", "title", "url"]
 
     for field in required_fields:
-        if field == "registration":
-            continue
-
         if not data.get(field) or not data.get(field).strip():
             return jsonify({
                 "message": f"{field} required"
