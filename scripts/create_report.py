@@ -55,10 +55,7 @@ def create_report():
     test_results = []
 
     for test in pytest_data.get("tests", []):
-
-        # Get the actual test name from pytest JSON report
         node_id = test.get("nodeid") or test.get("name") or "Unknown test"
-
         outcome = test.get("outcome", "unknown")
         failure_message = None
 
@@ -85,35 +82,45 @@ def create_report():
         "passed" if failed == 0 and errors == 0 else "failed"
     )
 
+    jenkins_branch = os.getenv("GIT_BRANCH", "")
+    if jenkins_branch.startswith("origin/"):
+        jenkins_branch = jenkins_branch.replace("origin/", "", 1)
+
+    branch = (
+        os.getenv("BRANCH_NAME")
+        or jenkins_branch
+        or os.getenv("GITHUB_REF_NAME")
+        or git_command(["git", "branch", "--show-current"])
+    )
+
+    commit_sha = (
+        os.getenv("GIT_COMMIT")
+        or os.getenv("GITHUB_SHA")
+        or git_command(["git", "rev-parse", "HEAD"])
+    )
+
+    build_number = os.getenv("BUILD_NUMBER")
+    job_name = os.getenv("JOB_NAME")
+
+    pipeline_run_id = (
+        f"{job_name}#{build_number}"
+        if job_name and build_number
+        else os.getenv("GITHUB_RUN_ID", "Local run")
+    )
+
     report = {
         "repository": get_repository(),
-
-        "branch": os.getenv(
-            "GITHUB_REF_NAME",
-            git_command(["git", "branch", "--show-current"])
-        ),
-
-        "commit_sha": os.getenv(
-            "GITHUB_SHA",
-            git_command(["git", "rev-parse", "HEAD"])
-        ),
-
-        "pipeline_run_id": os.getenv(
-            "GITHUB_RUN_ID",
-            "Local run"
-        ),
-
+        "branch": branch,
+        "commit_sha": commit_sha,
+        "pipeline_run_id": pipeline_run_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
-
         "tests": test_results,
-
         "summary": {
             "total": total,
             "passed": passed,
             "failed": failed,
             "errors": errors
         },
-
         "overall_status": overall_status
     }
 
@@ -123,6 +130,8 @@ def create_report():
         json.dump(report, file, indent=4)
 
     print(f"Report created successfully: {OUTPUT_FILE}")
+    print(f"Branch: {branch}")
+    print(f"Pipeline Run ID: {pipeline_run_id}")
     print(f"Overall status: {overall_status}")
     print(f"Total tests: {total}")
     print(f"Passed tests: {passed}")
