@@ -61,3 +61,7 @@ reports/
 Start local report receiver:
 
 python receiver/receiver.py
+
+## Jenkins Automatic Trigger
+
+Jenkins uses Poll SCM to check the GitHub repository approximately every 2 minutes. When new code changes are detected, the pipeline starts automatically.
